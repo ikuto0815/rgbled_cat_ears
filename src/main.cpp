@@ -88,6 +88,7 @@ void loop()
 	fft->t2mel(y_data, mel_data);
 	effect->set_mode(CurrentMode);
 	effect->visualize(mel_data);
+	FastLED.setBrightness(max_brightness);
 	FastLED.show();
 
 	static uint32_t oldtime = 0;

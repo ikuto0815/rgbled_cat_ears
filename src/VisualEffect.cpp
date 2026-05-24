@@ -266,9 +266,9 @@ void VisualEffect::visualize_spectrum(void)
 	_common_mode->update0(_spectrum);
 
 	for (int i = 0; i < _leds_num / 2; i++) {
-		_leds[0][i] = (_spectrum[i] - _common_mode->value()[i]) * max_brightness;
-		_leds[1][i] = fabs(_spectrum[i] - _prev_spectrum[i]) * max_brightness;
-		_leds[2][i] = _spectrum[i] * max_brightness;
+		_leds[0][i] = (_spectrum[i] - _common_mode->value()[i]) * 255;
+		_leds[1][i] = fabs(_spectrum[i] - _prev_spectrum[i]) * 255;
+		_leds[2][i] = _spectrum[i] * 255;
 		_prev_spectrum[i] = _spectrum[i];
 	}
 	_r_filt->update(_leds[0]);
@@ -293,7 +293,7 @@ void VisualEffect::visualize_solid_hue(void)
 {
 	CHSV hsv;
 	hsv.hue = gHue;
-	hsv.val = max_brightness;
+	hsv.val = 255;
 	hsv.sat = 240;
 	fill_solid(_physic_leds, _leds_num, hsv);
 	gHue++;
