@@ -1,29 +1,29 @@
 /*[ Headband ]*/
 
 // Radius of the circle that makes up the upper half of the headband
-upperRadius = 56; // [20:120]
+upperRadius = 67; // [20:120]
 // This angle determines the size of the upper half
-upperAngle = 80; // [40:140]
+upperAngle = 55; // [40:140]
 // Radius of the circle that makes up the middle part of the headband
-middleRadius = 80; // [20:120]
+middleRadius = 85; // [20:120]
 // This angle determines the size of the middle part of the headband
 middleAngle = 30; // [0:90]
 // This angle determines the size of the bottom half
 bottomAngle = 30; // [0:120]
 // Radius of the partial circles of the bottom half
-bottomRadius = 100; // [20:600]
+bottomRadius = 120; // [20:600]
 // Radius of the end bits at the very bottom
 endRadius = 10; // [0:50]
 
 // Height of the headband
-height = 5.2; // [0:0.1:30]
+height = 5.4; // [0:0.1:30]
 // Width of the headband
 width = 4.6; // [0:0.1:30]
 
 /*[ Ears ]*/
 
 // Where the ears are located on the headband
-earPositionAngle = 41.5; // [0:90]
+earPositionAngle = 34.5; // [0:90]
 
 // Radius of the curvature of the ears sides
 earRadius = 120; // [10:500]
@@ -283,14 +283,15 @@ module second_lower_half_with_rudelblinken() {
         // Subtract the actual rudelblinken PCB
         rotate([ 180, 0, 0 ])
         rotate([ 0, 90, 0 ])
-        translate([0,0, width / 2 - board_height_with_recess /2]){
-        rudelblinken(h = board_height_with_recess + 0.01);
+        translate([-1,0, width / 2 - board_height_with_recess /2]){
+        rudelblinken(h = board_height_with_recess + 0.1);
         // Dirty hack to have no overhang, when the pcb is slimmer than height
         translate([height/2,0,0]) 
-        rudelblinken(h = board_height_with_recess + 0.01);
+        rudelblinken(h = board_height_with_recess + 0.1);
         }
         
         // USB c port cutout
+        
         translate([width / 2 - recessDepth,-rudelblinken_board_length-20+0.1,-1.5]){
             translate([0,0,1.5]) 
             cube([20,20,6]);
