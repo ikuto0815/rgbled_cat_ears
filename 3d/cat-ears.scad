@@ -64,6 +64,10 @@ recessDepth = 0; // [0:0.05:5]
 // How wide the recess should be
 recessWidth = 0; // [0:0.1:20]
 
+// make the headband hollow, how thick the walls should be, 0 to disable
+// don't use together with recess values
+thickness = 1;
+
 // Secret section with a boring name
 /*[ About ]*/
 
@@ -84,22 +88,17 @@ module mirror_copy(vector)
 }
 
 // recessSide can be "outer" or "inner"
-module angled_thing(r, angle, h = height, spikesAngle = 0, spikeOffset = 0, recessSide = "outer")
+module angled_thing(r, angle, h = height, spikesAngle = 0, spikeOffset = 0, recessSide = "outer", reduce = 0)
 {
     translate([ -r, 0, 0 ])
     rotate_extrude(convexity = 10, $fa = 0.01, angle = angle)
     translate([ r, 0, 0 ])
     mirror([recessSide == "inner" ? 1 : 0,0,0])
     polygon([
-        [width/2, h/2],
-        // [width/2, h/2 - recessWidth/2],
-        [width/2, min(h/2,recessWidth/2 + abs(recessDepth))],
-        [width/2 - recessDepth, recessWidth/2],
-        [width/2 - recessDepth, -recessWidth/2],
-        [width/2, -recessWidth/2],
-        [width/2, -h/2],
-        [-width/2, -h/2],
-        [-width/2, h/2]]);
+        [width/2 - reduce, h/2 - reduce],
+        [width/2 - reduce, -h/2 + reduce],
+        [-width/2 + reduce, -h/2 + reduce],
+        [-width/2 + reduce, h/2 - reduce]]);
     // square([ width, h ], center = true);
 
     // Spikes if requested
@@ -187,7 +186,7 @@ function dist(p1, p2) = sqrt(pow(p2[0] - p1[0], 2) + pow(p2[1] - p1[1], 2));
 // funny_beam();
 
 // A single ear. Centered
-module ear(start_angle=0){
+module ear(start_angle=0, reduce=0){
     r1=earConnectorRadius;
     r2=earRadius;
 
@@ -232,28 +231,30 @@ module ear(start_angle=0){
     rotate([0,0,earSideAngle])
     mirror([1,0,0])
     rotate([0,0,-start_angle]){
-    angled_thing(r = r1, angle = angle_connection, recessSide = "inner");
+    angled_thing(r = r1, angle = angle_connection, recessSide = "inner", reduce=reduce);
     shift_angled(r = r1, angle = angle_connection)
     mirror([1,0,0]){
-    angled_thing(r = r2, angle =  angle_side);
+    angled_thing(r = r2, angle =  angle_side, reduce=reduce);
     shift_angled(r = r2, angle = angle_side )
-    angled_thing(r = tip_radius, angle = angle_tip, spikeOffset = r1 * sin(angle_side)  );
+    angled_thing(r = tip_radius, angle = angle_tip, spikeOffset = r1 * sin(angle_side), reduce=reduce);
     }
     }
 }
 
-module lower_half(enableRudelblinken = enableRudelblinken) {
+module lower_half(enableRudelblinken = enableRudelblinken, reduce=0) {
      // Main beam until the rudelblinke board
-    angled_thing(r = bottomRadius, angle = -bottomAngle + rudelblinken_board_angle_length);
+    angled_thing(r = bottomRadius, angle = -bottomAngle + rudelblinken_board_angle_length, reduce=reduce);
 
     bottom_circumference = bottomRadius * 2 * PI;
     rudelblinken_board_angle_length = 360 * (rudelblinken_board_length / bottom_circumference);
     shift_angled(r = bottomRadius, angle = -bottomAngle + rudelblinken_board_angle_length)
     if (enableRudelblinken){
-    second_lower_half_with_rudelblinken();
+            if (reduce == 0) { //no need to hollow out
+                second_lower_half_with_rudelblinken();
+            }
     }else {
 
-    second_lower_half_without_rudelblinken(angle = rudelblinken_board_angle_length);
+    second_lower_half_without_rudelblinken(angle = rudelblinken_board_angle_length, reduce=reduce);
     }
 }
 
@@ -307,20 +308,22 @@ module second_lower_half_with_rudelblinken() {
 }
 
 // The bottom part of the headband with a slot for a rudelblinken board
-module second_lower_half_without_rudelblinken(angle) {
+module second_lower_half_without_rudelblinken(angle, reduce=0) {
     shift_angled(r = bottomRadius, angle = -angle)
-    round_end_thing();
-    angled_thing(r = bottomRadius, angle = -angle);
+    round_end_thing(reduce=reduce);
+    angled_thing(r = bottomRadius, angle = -angle, reduce=reduce);
 }
 
 
 // The thing at the very end of the headband
-module round_end_thing() {
+module round_end_thing(reduce=0) {
     rotate([ 0, 0, 180 ])
     {
-        angled_thing(r = endRadius, angle = bottomAngle, recessSide = "inner");
-        shift_angled(r = endRadius, angle = bottomAngle)
-        cylinder(d = width, h = height, $fn = 16, center = true);
+        angled_thing(r = endRadius, angle = bottomAngle, recessSide = "inner", reduce=reduce);
+        if (reduce==0) {
+            shift_angled(r = endRadius, angle = bottomAngle)
+            cylinder(d = width, h = height, $fn = 16, center = true);
+        }
     }
 }
 
@@ -356,30 +359,39 @@ module rudelblinken(h = rudelblinken_board_height, center = true)
 }
 
 
-for(side = ["right", "left"])
-mirror([side == "left" ? 1 : 0,0,0])
-translate([0,upperRadius,0])
-rotate([0,0,90])
+module main(reduce=0)
 {
-    angled_thing(r = upperRadius, angle = -upperAngle, spikesAngle = -min(spikesAngle, upperAngle));
-    shift_angled(r = upperRadius, angle = -upperAngle){
-        angled_thing(r = middleRadius, angle = -middleAngle, spikesAngle = -min(max(spikesAngle-upperAngle, 0), middleAngle, spikeOffset = (upperAngle/upperRadius)*2*PI*upperRadius));
-        shift_angled(r = middleRadius, angle = -middleAngle)
-        lower_half(enableRudelblinken = (enableRudelblinken && (side=="left")));
-    }
+    for(side = ["right", "left"])
+    mirror([side == "left" ? 1 : 0,0,0])
+    translate([0,upperRadius,0])
+    rotate([0,0,90])
+    {
+        angled_thing(r = upperRadius, angle = -upperAngle, spikesAngle = -min(spikesAngle, upperAngle), reduce=reduce);
 
-    relevant_angle = ((earWidth / 2)/(2*PI*upperRadius)) * 360;
-    relevant_length = upperRadius - sqrt( upperRadius^2 - (earWidth/2)^2);
-    // echo(relevant_angle);
-    // echo(relevant_length);
-    if (hearingAbility >= 1){
-        earStartPosition = hearingAbility <= 1 ? 0 : earPositionAngle;
-        earDistance = earPositionAngle*2 / (hearingAbility - 1);
-        for(earPosition = [-earStartPosition:earDistance:earPositionAngle])
-        shift_angled(r = upperRadius, angle = -earPosition)
-        translate([-relevant_length,0,0]) 
-        rotate([0,0,-90])
-        ear(start_angle = relevant_angle);
+        shift_angled(r = upperRadius, angle = -upperAngle){
+            angled_thing(r = middleRadius, angle = -middleAngle, spikesAngle = -min(max(spikesAngle-upperAngle, 0), middleAngle, spikeOffset = (upperAngle/upperRadius)*2*PI*upperRadius), reduce=reduce);
+            shift_angled(r = middleRadius, angle = -middleAngle)
+            lower_half(enableRudelblinken = (enableRudelblinken && (side=="left")), reduce=reduce);
+        }
+
+        relevant_angle = ((earWidth / 2)/(2*PI*upperRadius)) * 360;
+        relevant_length = upperRadius - sqrt( upperRadius^2 - (earWidth/2)^2);
+        // echo(relevant_angle);
+        // echo(relevant_length);
+        if (hearingAbility >= 1){
+            earStartPosition = hearingAbility <= 1 ? 0 : earPositionAngle;
+            earDistance = earPositionAngle*2 / (hearingAbility - 1);
+            for(earPosition = [-earStartPosition:earDistance:earPositionAngle])
+            shift_angled(r = upperRadius, angle = -earPosition)
+            translate([-relevant_length,0,0]) 
+            rotate([0,0,-90])
+            ear(start_angle = relevant_angle, reduce=reduce);
+        }
     }
 }
 
+difference()
+{
+    main();
+    main(reduce=thickness);
+}
